@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart' hide Banner;
+import 'package:flutter/material.dart';
 import '../models/banner.dart';
 
 class BannerCarousel extends StatefulWidget {
@@ -15,7 +15,6 @@ class BannerCarousel extends StatefulWidget {
   });
 
   @override
-  // ignore: library_private_types_in_public_api
   _BannerCarouselState createState() => _BannerCarouselState();
 }
 
@@ -27,18 +26,24 @@ class _BannerCarouselState extends State<BannerCarousel> {
   @override
   void initState() {
     super.initState();
-    // 初始页设为一个中间值，避免溢出
-    _pageController = PageController(
-      initialPage: widget.bannerImages.length * 1000,
-    );
-    _startAutoPlay();
+
+    // ✅ 防止空列表时初始化出错
+    final initialPage = widget.bannerImages.isNotEmpty
+        ? widget.bannerImages.length * 1000
+        : 0;
+
+    _pageController = PageController(initialPage: initialPage);
+
+    if (widget.bannerImages.isNotEmpty) {
+      _startAutoPlay();
+    }
   }
 
   void _startAutoPlay() {
     _timer = Timer.periodic(widget.autoPlayInterval, (timer) {
-      if (_pageController.hasClients) {
+      if (_pageController.hasClients && widget.bannerImages.isNotEmpty) {
         _pageController.nextPage(
-          duration: Duration(milliseconds: 350),
+          duration: const Duration(milliseconds: 350),
           curve: Curves.easeInOut,
         );
       }
@@ -54,6 +59,20 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ 空数据时显示占位视图
+    if (widget.bannerImages.isEmpty) {
+      return SizedBox(
+        height: widget.height,
+        width: double.infinity,
+        child: const Center(
+          child: Text(
+            '暂无轮播图',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       height: widget.height,
       width: double.infinity,
@@ -63,16 +82,25 @@ class _BannerCarouselState extends State<BannerCarousel> {
           PageView.builder(
             controller: _pageController,
             onPageChanged: (index) {
+              if (widget.bannerImages.isEmpty) return;
               setState(() {
                 _currentPage = index % widget.bannerImages.length;
               });
             },
             itemBuilder: (context, index) {
+              if (widget.bannerImages.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
               final imageIndex = index % widget.bannerImages.length;
+              final banner = widget.bannerImages[imageIndex];
+
               return Image.network(
-                widget.bannerImages[imageIndex].thumbImage,
+                banner.thumbImage,
                 fit: BoxFit.cover,
                 width: double.infinity,
+                errorBuilder: (context, error, stackTrace) =>
+                    const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
               );
             },
           ),
@@ -82,15 +110,14 @@ class _BannerCarouselState extends State<BannerCarousel> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(widget.bannerImages.length, (index) {
                 return AnimatedContainer(
-                  duration: Duration(milliseconds: 300),
-                  margin: EdgeInsets.symmetric(horizontal: 3),
+                  duration: const Duration(milliseconds: 300),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
                   width: _currentPage == index ? 10 : 6,
                   height: _currentPage == index ? 10 : 6,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: _currentPage == index
                         ? Colors.white
-                        // ignore: deprecated_member_use
                         : Colors.white.withOpacity(0.5),
                   ),
                 );

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-// 通用API响应模型
+/// 通用 API 响应模型
 class ApiResponse<T> {
   final bool success;
   final T? data;
@@ -16,26 +16,23 @@ class ApiResponse<T> {
     required this.statusCode,
   });
 
-  factory ApiResponse.fromJson(
-    Map<String, dynamic> json,
-    T Function(Map<String, dynamic>) fromJsonT,
-    int statusCode,
-  ) {
+  /// 支持 Map / List / 模型反序列化
+  factory ApiResponse.fromJson(Map<String, dynamic> json, int statusCode) {
     return ApiResponse<T>(
       success: json['code'] == 1,
-      data: json.containsKey('data') ? fromJsonT(json['data']) : null,
-      message: json['message'] ?? json['error'] ?? 'Unknown error',
+      data: json['data'],
+      message: json['message'],
       statusCode: statusCode,
     );
   }
 }
 
-// 通用API服务类
+/// 通用 API 客户端
 class ApiClient {
   static const String baseUrl = 'https://api.y2y.com';
   final http.Client _client = http.Client();
 
-  // 获取带认证的请求头
+  /// 获取带认证的请求头
   Future<Map<String, String>> _getHeaders({bool requiresAuth = false}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
@@ -43,124 +40,118 @@ class ApiClient {
 
     if (requiresAuth) {
       final token = await _getAuthToken();
-      if (token != null) {
-        headers['Authorization'] = 'Bearer $token';
-      }
+      if (token != null) headers['Authorization'] = 'Bearer $token';
     }
 
     return headers;
   }
 
-  // 获取认证令牌
+  /// 获取认证令牌
   Future<String?> _getAuthToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token');
   }
 
-  // 通用GET请求
-  Future<ApiResponse<T>> get<T>(
-    String endpoint,
-    T Function(Map<String, dynamic>) fromJsonT,
-    {bool requiresAuth = false}
-  ) async {
-    final url = Uri.parse('$baseUrl$endpoint');
+  /// 核心请求方法
+  Future<ApiResponse<T>> _sendRequest<T>(
+    String method,
+    String endpoint, {
+    dynamic data,
+    Map<String, dynamic>? query,
+    bool requiresAuth = false,
+    T Function(dynamic)? fromJsonT,
+  }) async {
+    final uri = Uri.parse('$baseUrl$endpoint').replace(queryParameters: query);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
+    http.Response response;
 
     try {
-      final response = await _client.get(url, headers: headers);
-      final jsonData = jsonDecode(response.body);
-      
-      final apiResponse = ApiResponse<T>.fromJson(
-        jsonData,
-        fromJsonT,
-        response.statusCode,
-      );
-
-      if (!apiResponse.success) {
-        throw Exception(apiResponse.message ?? 'API request failed');
+      switch (method.toUpperCase()) {
+        case 'POST':
+          response = await _client.post(
+            uri,
+            headers: headers,
+            body: jsonEncode(data),
+          );
+          break;
+        case 'DELETE':
+          response = await _client.delete(uri, headers: headers);
+          break;
+        case 'PUT':
+          response = await _client.put(
+            uri,
+            headers: headers,
+            body: jsonEncode(data),
+          );
+          break;
+        default:
+          response = await _client.get(uri, headers: headers);
       }
 
-      return apiResponse;
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  // 通用POST请求
-  Future<ApiResponse<T>> post<T>(
-    String endpoint,
-    dynamic data,
-    T Function(Map<String, dynamic>) fromJsonT,
-    {bool requiresAuth = false}
-  ) async {
-    final url = Uri.parse('$baseUrl$endpoint');
-    final headers = await _getHeaders(requiresAuth: requiresAuth);
-
-    try {
-      final response = await _client.post(
-        url,
-        headers: headers,
-        body: jsonEncode(data),
-      );
-      
-      // 处理空响应
       if (response.body.isEmpty) {
         return ApiResponse<T>(
           success: response.statusCode == 200,
           data: null,
-          message: response.statusCode == 200 ? 'Success' : 'Failed',
+          message: response.statusCode == 200 ? 'Success' : 'Empty response',
           statusCode: response.statusCode,
         );
       }
 
-      final jsonData = jsonDecode(response.body);
-      final apiResponse = ApiResponse<T>.fromJson(
-        jsonData,
-        fromJsonT,
+      final decoded = jsonDecode(response.body);
+      return ApiResponse<T>.fromJson(
+        decoded,
         response.statusCode,
       );
-
-      if (!apiResponse.success) {
-        throw Exception(apiResponse.message ?? 'API request failed');
-      }
-
-      return apiResponse;
     } catch (e) {
-      rethrow;
+      return ApiResponse<T>(
+        success: false,
+        message: e.toString(),
+        data: null,
+        statusCode: 500,
+      );
     }
   }
 
-  // 通用DELETE请求
-  Future<ApiResponse<T>> delete<T>(
+  /// GET
+  Future<ApiResponse<T>> get<T>(
+    String endpoint, Function(dynamic json) param1, {
+    Map<String, dynamic>? query,
+    bool requiresAuth = false,
+    T Function(dynamic)? fromJsonT,
+  }) => _sendRequest<T>(
+    'GET',
+    endpoint,
+    query: query,
+    requiresAuth: requiresAuth,
+    fromJsonT: fromJsonT,
+  );
+
+  /// POST
+  Future<ApiResponse<T>> post<T>(
     String endpoint,
-    T Function(Map<String, dynamic>) fromJsonT,
-    {bool requiresAuth = true}
-  ) async {
-    final url = Uri.parse('$baseUrl$endpoint');
-    final headers = await _getHeaders(requiresAuth: requiresAuth);
+    dynamic data, {
+    bool requiresAuth = false,
+    T Function(dynamic)? fromJsonT,
+  }) => _sendRequest<T>(
+    'POST',
+    endpoint,
+    data: data,
+    requiresAuth: requiresAuth,
+    fromJsonT: fromJsonT,
+  );
 
-    try {
-      final response = await _client.delete(url, headers: headers);
-      final jsonData = jsonDecode(response.body);
-      
-      final apiResponse = ApiResponse<T>.fromJson(
-        jsonData,
-        fromJsonT,
-        response.statusCode,
-      );
+  /// DELETE
+  Future<ApiResponse<T>> delete<T>(
+    String endpoint, {
+    bool requiresAuth = true,
+    T Function(dynamic)? fromJsonT,
+  }) => _sendRequest<T>(
+    'DELETE',
+    endpoint,
+    requiresAuth: requiresAuth,
+    fromJsonT: fromJsonT,
+  );
 
-      if (!apiResponse.success) {
-        throw Exception(apiResponse.message ?? 'API request failed');
-      }
-
-      return apiResponse;
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  // 关闭客户端
-  void dispose() {
-    _client.close();
-  }
+  /// 关闭客户端
+  void dispose() => _client.close();
 }

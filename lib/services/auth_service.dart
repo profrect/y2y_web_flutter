@@ -15,10 +15,9 @@ class AuthService {
     required String password,
   }) async {
     try {
-      final response = await _apiClient.post(
+      final response = await _apiClient.post<Map<String, dynamic>>(
         '/api/user/login',
         {'username': username, 'password': password},
-        (json) => json,
       );
 
       final user = User.fromJson(response.data!['userinfo']);
@@ -36,10 +35,9 @@ class AuthService {
     required String password,
   }) async {
     try {
-      final response = await _apiClient.post(
+      final response = await _apiClient.post<Map<String, dynamic>>(
         '/api/user/register',
         {'username': username, 'password': password},
-        (json) => json,
       );
 
       final user = User.fromJson(response.data!['userinfo']);
@@ -59,7 +57,6 @@ class AuthService {
         await _apiClient.post(
           '/api/user/logout',
           {},
-          (json) => json,
           requiresAuth: true,
         );
       } catch (e) {
@@ -120,7 +117,7 @@ class AuthService {
     try {
       final response = await _apiClient.get(
         '/api/user/info',
-        (json) => json,
+         (json) => json,
         requiresAuth: true,
       );
 
@@ -173,7 +170,6 @@ class AuthService {
         final response = await _apiClient.post(
           '/api/user/validate_token',
           {'token': token},
-          (json) => json,
           requiresAuth: true,
         );
         return response.success;
@@ -194,7 +190,6 @@ class AuthService {
       final response = await _apiClient.post(
         '/api/user/send_verification_code',
         {'email': email},
-        (json) => json,
       );
       return response.success;
     } catch (e) {
@@ -216,7 +211,6 @@ class AuthService {
           'code': code,
           'new_password': newPassword,
         },
-        (json) => json,
       );
       return response.success;
     } catch (e) {
