@@ -7,7 +7,6 @@ import './api_client.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-
 class ApiService {
   final ApiClient _apiClient = ApiClient();
   // 模拟获取单个商品详情（保持与ApiClient风格一致）
@@ -200,52 +199,61 @@ class ApiService {
 
   // 使用ApiClient获取分类列表
   Future<List<Category>> getCategories() async {
-    final url = Uri.parse('https://api.y2y.com/api/xilumarket.product_category/lists');
+    final url = Uri.parse(
+      'https://api.y2y.com/api/xilumarket.product_category/lists',
+    );
     try {
-    final response = await http.get(url);
-    final Map<String, dynamic> jsonData = jsonDecode(response.body);
-    if (jsonData['code'] != 1) {
+      final response = await http.get(url);
+      final Map<String, dynamic> jsonData = jsonDecode(response.body);
+      if (jsonData['code'] != 1) {
+        return [];
+      }
+      final data = jsonData['data'];
+      if (data is List) {
+        return data
+            .map((e) {
+              if (e is Map<String, dynamic>) {
+                return Category.fromJson(e);
+              }
+              return null;
+            })
+            .whereType<Category>()
+            .toList();
+      }
+      return [];
+    } catch (e, st) {
       return [];
     }
-    final data = jsonData['data'];
-    if (data is List) {
-      return data.map((e) {
-        if (e is Map<String, dynamic>) {
-          return Category.fromJson(e);
-        }
-        return null;
-      }).whereType<Category>().toList();
-    }
-    return [];
-  } catch (e, st) {
-    return [];
-  }
-
   }
 
   // 使用ApiClient获取轮播图数据
   Future<List<BannerModel>> getBannerImages() async {
-  final url = Uri.parse('https://api.y2y.com/api/xilumarket.banner/banners?group=index');
-  try {
-    final response = await http.get(url);
-    final Map<String, dynamic> jsonData = jsonDecode(response.body);
-    if (jsonData['code'] != 1) {
+    final url = Uri.parse(
+      'https://api.y2y.com/api/xilumarket.banner/banners?group=index',
+    );
+    try {
+      final response = await http.get(url);
+      final Map<String, dynamic> jsonData = jsonDecode(response.body);
+      if (jsonData['code'] != 1) {
+        return [];
+      }
+      final data = jsonData['data'];
+      if (data is List) {
+        return data
+            .map((e) {
+              if (e is Map<String, dynamic>) {
+                return BannerModel.fromJson(e);
+              }
+              return null;
+            })
+            .whereType<BannerModel>()
+            .toList();
+      }
+      return [];
+    } catch (e, st) {
       return [];
     }
-    final data = jsonData['data'];
-    if (data is List) {
-      return data.map((e) {
-        if (e is Map<String, dynamic>) {
-          return BannerModel.fromJson(e);
-        }
-        return null;
-      }).whereType<BannerModel>().toList();
-    }
-    return [];
-  } catch (e, st) {
-    return [];
   }
-}
 
   // 使用ApiClient获取最新变化数据
   Future<Map<String, List>> getChange() async {
