@@ -199,94 +199,42 @@ class ApiService {
 
   // 使用ApiClient获取分类列表
   Future<List<Category>> getCategories() async {
-    final url = Uri.parse(
-      'https://api.y2y.com/api/xilumarket.product_category/lists',
-    );
+    final apiClient = ApiClient();
     try {
-      final response = await http.get(url);
-      final Map<String, dynamic> jsonData = jsonDecode(response.body);
-      if (jsonData['code'] != 1) {
-        return [];
-      }
-      final data = jsonData['data'];
-      if (data is List) {
-        return data
-            .map((e) {
-              if (e is Map<String, dynamic>) {
-                return Category.fromJson(e);
-              }
-              return null;
-            })
-            .whereType<Category>()
-            .toList();
-      }
-      return [];
-    } catch (e, st) {
+      final categories = await apiClient.get<List<Category>,Category>(
+        '/api/xilumarket.product_category/lists',
+        fromJsonT: (json) => Category.fromJson(json),
+      );
+      return categories ?? [];
+    } catch (e) {
       return [];
     }
   }
 
   // 使用ApiClient获取轮播图数据
   Future<List<BannerModel>> getBannerImages() async {
-    final url = Uri.parse(
-      'https://api.y2y.com/api/xilumarket.banner/banners?group=index',
-    );
+    final apiClient = ApiClient();
     try {
-      final response = await http.get(url);
-      final Map<String, dynamic> jsonData = jsonDecode(response.body);
-      if (jsonData['code'] != 1) {
-        return [];
-      }
-      final data = jsonData['data'];
-      if (data is List) {
-        return data
-            .map((e) {
-              if (e is Map<String, dynamic>) {
-                return BannerModel.fromJson(e);
-              }
-              return null;
-            })
-            .whereType<BannerModel>()
-            .toList();
-      }
-      return [];
-    } catch (e, st) {
+      final banners = await apiClient.get<List<BannerModel>,BannerModel>(
+        '/api/xilumarket.banner/banners?group=index',
+        fromJsonT: (json) => BannerModel.fromJson(json),
+      );
+      return banners ?? [];
+    } catch (e) {
+      // 可以在这里打印日志 e.toString()，方便调试
       return [];
     }
   }
 
   // 使用ApiClient获取最新变化数据
   Future<Map<String, List>> getChange() async {
-    final response = await _apiClient.get<Map<String, dynamic>>(
+    final response = await _apiClient.get<Map<String, dynamic>,Map<String, dynamic>>(
       '/api/xilumarket.product/news',
-      (json) => json,
       requiresAuth: false,
     );
 
     final List<NewChange> news = [];
     final List<DownChange> downs = [];
-
-    if (response.data != null) {
-      // 处理 news 数据
-      if (response.data!['data'] != null &&
-          response.data!['data']['news'] is List) {
-        for (final item in response.data!['data']['news']) {
-          if (item is Map<String, dynamic>) {
-            news.add(NewChange.fromJson(item));
-          }
-        }
-      }
-
-      // 处理 downs 数据
-      if (response.data!['data'] != null &&
-          response.data!['data']['downs'] is List) {
-        for (final item in response.data!['data']['downs']) {
-          if (item is Map<String, dynamic>) {
-            downs.add(DownChange.fromJson(item));
-          }
-        }
-      }
-    }
 
     return {'news': news, 'downs': downs};
   }
