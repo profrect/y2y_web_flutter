@@ -28,32 +28,51 @@ class _BannerCarouselState extends State<BannerCarousel> {
   void initState() {
     super.initState();
 
-    // ✅ 防止空列表时初始化出错
-    final initialPage = widget.bannerImages.isNotEmpty
-        ? widget.bannerImages.length * 1000
-        : 0;
+    // ✅ 避免空数据时报错
+    final initialPage =
+        widget.bannerImages.isNotEmpty ? widget.bannerImages.length * 1000 : 0;
 
     _pageController = PageController(initialPage: initialPage);
 
+    // ✅ 首次加载启动自动播放
     if (widget.bannerImages.isNotEmpty) {
       _startAutoPlay();
     }
   }
 
-  void _startAutoPlay() {
-    _timer = Timer.periodic(widget.autoPlayInterval, (timer) {
-      if (_pageController.hasClients && widget.bannerImages.isNotEmpty) {
-        _pageController.nextPage(
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-        );
+  @override
+  void didUpdateWidget(covariant BannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // ✅ 当外部数据更新时（比如重新加载 banner）重新启动定时器
+    if (oldWidget.bannerImages != widget.bannerImages) {
+      _stopAutoPlay();
+      if (widget.bannerImages.isNotEmpty) {
+        _startAutoPlay();
       }
+    }
+  }
+
+  void _startAutoPlay() {
+    _stopAutoPlay(); // 防止重复
+    _timer = Timer.periodic(widget.autoPlayInterval, (timer) {
+      if (!mounted || !_pageController.hasClients) return;
+      if (widget.bannerImages.isEmpty) return;
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      );
     });
+  }
+
+  void _stopAutoPlay() {
+    _timer?.cancel();
+    _timer = null;
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _stopAutoPlay();
     _pageController.dispose();
     super.dispose();
   }
@@ -89,10 +108,6 @@ class _BannerCarouselState extends State<BannerCarousel> {
               });
             },
             itemBuilder: (context, index) {
-              if (widget.bannerImages.isEmpty) {
-                return const SizedBox.shrink();
-              }
-
               final imageIndex = index % widget.bannerImages.length;
               final banner = widget.bannerImages[imageIndex];
 
