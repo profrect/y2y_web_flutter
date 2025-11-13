@@ -15,6 +15,7 @@ class BannerCarousel extends StatefulWidget {
   });
 
   @override
+  // ignore: library_private_types_in_public_api
   _BannerCarouselState createState() => _BannerCarouselState();
 }
 
@@ -118,6 +119,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                     shape: BoxShape.circle,
                     color: _currentPage == index
                         ? Colors.white
+                        // ignore: deprecated_member_use
                         : Colors.white.withOpacity(0.5),
                   ),
                 );

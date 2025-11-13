@@ -1,7 +1,7 @@
 class DownChange {
   final String id;
-  final double downPrice;
-  final double salesPrice;
+  final String downPrice;
+  final String salesPrice;
   final String thumbImageText;
 
   DownChange({
@@ -13,10 +13,10 @@ class DownChange {
 
   factory DownChange.fromJson(Map<String, dynamic> json) {
     return DownChange(
-      id: json['id'] ?? '',
-      downPrice: (json['down_price'] ?? 0).toDouble(),
-      salesPrice: (json['salesprice'] ?? 0).toDouble(),
-      thumbImageText: json['thumb_image_text'] ?? '',
+      id: json['id']?.toString() ?? '',
+      downPrice: json['down_price']?.toString() ?? '',
+      salesPrice: json['salesprice']?.toString() ?? '',
+      thumbImageText: json['thumb_image_text']?.toString() ?? '',
     );
   }
 

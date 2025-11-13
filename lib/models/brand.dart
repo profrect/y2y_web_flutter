@@ -43,4 +43,6 @@ class Brand {
 
   @override
   int get hashCode => id.hashCode;
+
+  get totalCount => null;
 }

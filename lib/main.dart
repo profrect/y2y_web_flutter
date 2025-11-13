@@ -22,16 +22,6 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   @override
-  void initState() {
-    super.initState();
-    // 初始化提供者
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<AuthProvider>(context, listen: false).init();
-      Provider.of<PaymentProvider>(context, listen: false).initializePaymentMethods();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
@@ -45,6 +35,12 @@ class _MyAppState extends State<MyApp> {
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
+          // 在Provider构建后初始化
+          // WidgetsBinding.instance.addPostFrameCallback((_) {
+          //   Provider.of<AuthProvider>(context, listen: false).init();
+          //   Provider.of<PaymentProvider>(context, listen: false).initializePaymentMethods();
+          // });
+          
           return MaterialApp.router(
             title: 'Y2Y商城',
             themeMode: themeProvider.themeMode,

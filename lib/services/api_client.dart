@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 通用 API 客户端（支持自动解析 T 或 List<T>）
 class ApiClient {
   static const String baseUrl = 'https://api.y2y.com';
   final http.Client _client = http.Client();

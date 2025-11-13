@@ -4,8 +4,6 @@ import '../models/banner.dart';
 import '../models/new_change.dart';
 import '../models/down_change.dart';
 import './api_client.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 class ApiService {
   final ApiClient _apiClient = ApiClient();
@@ -158,42 +156,30 @@ class ApiService {
   }
 
   // 模拟获取热门商品（保持与ApiClient风格一致）
-  Future<List<Product>> getHotProducts() async {
-    // 模拟网络延迟，与ApiClient行为一致
-    await Future.delayed(const Duration(milliseconds: 300));
-
+  Future<List<Product>> getHotProducts(
+    categoryId, {
+    page = 1,
+    limit = 10,
+  }) async {
+    final apiClient = ApiClient();
     try {
-      return [
-        Product(
-          id: 5,
-          name: '智能手表 Series 9',
-          description: '全天候视网膜显示屏，先进健康监测',
-          price: 3999,
-          originalPrice: 4299,
-          imageUrl: 'https://picsum.photos/seed/watch1/400/400',
-          imageUrls: ['https://picsum.photos/seed/watch1/400/400'],
-          category: '智能穿戴',
-          stock: 60,
-          rating: 4.6,
-          sales: 1580,
-        ),
-        Product(
-          id: 6,
-          name: '无线充电器 15W',
-          description: '快速充电，多设备兼容',
-          price: 199,
-          originalPrice: 299,
-          imageUrl: 'https://picsum.photos/seed/charger1/400/400',
-          imageUrls: ['https://picsum.photos/seed/charger1/400/400'],
-          category: '手机配件',
-          stock: 200,
-          rating: 4.5,
-          sales: 3200,
-        ),
-      ];
+      // 由于ApiClient会自动提取第一层的data字段，我们直接获取内部嵌套的data列表
+      final response = await apiClient.get<Map<String, dynamic>, Map<String, dynamic>>(
+        '/api/xilumarket.product/lists?category_id=$categoryId&page=$page&limit=$limit',
+        fromJsonT: (data) => data,
+      );
+      
+      // 从响应中获取商品列表数据
+      final productDataList = response?['data'] as List<dynamic>? ?? [];
+      
+      // 转换为Product对象列表
+      final List<Product> products = productDataList
+          .map((item) => Product.fromJson(item as Map<String, dynamic>))
+          .toList();
+      
+      return products;
     } catch (e) {
-      // 与ApiClient一致的错误处理
-      rethrow;
+      return [];
     }
   }
 
@@ -201,7 +187,7 @@ class ApiService {
   Future<List<Category>> getCategories() async {
     final apiClient = ApiClient();
     try {
-      final categories = await apiClient.get<List<Category>,Category>(
+      final categories = await apiClient.get<List<Category>, Category>(
         '/api/xilumarket.product_category/lists',
         fromJsonT: (json) => Category.fromJson(json),
       );
@@ -215,7 +201,7 @@ class ApiService {
   Future<List<BannerModel>> getBannerImages() async {
     final apiClient = ApiClient();
     try {
-      final banners = await apiClient.get<List<BannerModel>,BannerModel>(
+      final banners = await apiClient.get<List<BannerModel>, BannerModel>(
         '/api/xilumarket.banner/banners?group=index',
         fromJsonT: (json) => BannerModel.fromJson(json),
       );
@@ -228,14 +214,20 @@ class ApiService {
 
   // 使用ApiClient获取最新变化数据
   Future<Map<String, List>> getChange() async {
-    final response = await _apiClient.get<Map<String, dynamic>,Map<String, dynamic>>(
-      '/api/xilumarket.product/news',
-      requiresAuth: false,
-    );
+    final response = await _apiClient
+        .get<Map<String, dynamic>, Map<String, dynamic>>(
+          '/api/xilumarket.product/news',
+          fromJsonT: (data) => data,
+        );
 
     final List<NewChange> news = [];
     final List<DownChange> downs = [];
-
+    for (final item in response?['news'] ?? []) {
+      news.add(NewChange.fromJson(item));
+    }
+    for (final item in response?['downs'] ?? []) {
+      downs.add(DownChange.fromJson(item));
+    }
     return {'news': news, 'downs': downs};
   }
 }

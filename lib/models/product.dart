@@ -29,15 +29,15 @@ class Product {
     return Product(
       id: json['id'],
       name: json['name'],
-      description: json['description'],
-      price: json['price'].toDouble(),
-      originalPrice: json['originalPrice'].toDouble(),
-      imageUrl: json['imageUrl'],
-      imageUrls: List<String>.from(json['imageUrls']),
-      category: json['category'],
-      stock: json['stock'],
-      rating: json['rating'].toDouble(),
-      sales: json['sales'],
+      description: json['description'] ?? '',
+      price: double.tryParse(json['salesprice']?.toString() ?? '0') ?? 0,
+      originalPrice: double.tryParse(json['line_price']?.toString() ?? '0') ?? 0,
+      imageUrl: json['thumb_image'] ?? json['thumb_image_text'] ?? '',
+      imageUrls: [json['thumb_image'] ?? json['thumb_image_text'] ?? ''],
+      category: '',
+      stock: 999,
+      rating: (json['quality'] as num?)?.toDouble() ?? 5.0,
+      sales: json['want_num'] ?? 0,
     );
   }
 

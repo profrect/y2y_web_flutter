@@ -87,21 +87,21 @@ class AppRoutes {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       
       // 如果用户未登录且不是在登录或注册页面，则重定向到登录页
-      final isLoggedIn = authProvider.isLoggedIn;
-      final isLoginPage = state.matchedLocation == '/login';
-      final isRegisterPage = state.matchedLocation == '/register';
+      // final isLoggedIn = authProvider.isLoggedIn;
+      // final isLoginPage = state.matchedLocation == '/login';
+      // final isRegisterPage = state.matchedLocation == '/register';
       
-      if (!isLoggedIn && !isLoginPage && !isRegisterPage) {
-        return '/login';
-      }
+      // if (!isLoggedIn && !isLoginPage && !isRegisterPage) {
+      //   return '/login';
+      // }
       
       // 如果用户已登录且在登录页，则重定向到首页
-      if (isLoggedIn && isLoginPage) {
+      // if (isLoggedIn && isLoginPage) {
         return '/';
-      }
+      // }
       
       // 其他情况不进行重定向
-      return null;
+      // return null;
     },
   );
 }
