@@ -391,25 +391,37 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () => _onCategorySelected(category.id),
                   child: Column(
                     children: [
-                      Container(
-                        width: itemWidth,
-                        height: 75,
-                        decoration: ShapeDecoration(
-                          image: DecorationImage(
-                            image: NetworkImage(category.thumb_image_text),
-                            fit: BoxFit.cover,
+                      Stack(
+                        children: [
+                          Container(
+                            width: itemWidth,
+                            height: 75,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              image: DecorationImage(
+                                image: NetworkImage(category.thumb_image_text),
+                                fit: BoxFit.cover,
+                              ),
+                              border: isSelected
+                                  ? Border.all(
+                                      width: 2.0,
+                                      color: const Color(0xFFFF7634),
+                                    )
+                                  : null,
+                            ),
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                            side: isSelected
-                                ? BorderSide(
-                                    width: 2.0,
-                                    color: Color(0xFFFF7634),
-                                  )
-                                : BorderSide.none,
-                          ),
-                        ),
+                          if (isSelected)
+                            Container(
+                              width: itemWidth,
+                              height: 75,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(5),
+                                color: const Color(0x33FF7634), // 半透明选中遮罩
+                              ),
+                            ),
+                        ],
                       ),
+
                       SizedBox(height: 5),
                       SizedBox(
                         width: itemWidth,
@@ -657,6 +669,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // 热门产品
   Widget _hotProducts() {
     if (isLoading && hotProducts.isEmpty) {
       return Container(
@@ -753,26 +766,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // 商品卡片
   Widget _productCard(Product product) {
     return Container(
-      width: 160,
       margin: EdgeInsets.only(right: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         mainAxisSize: MainAxisSize.min, // 使用最小空间
         children: [
           Container(
             width: 160,
-            height: 140, // 减小图片容器高度
+            height: 166, // 减小图片容器高度
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Color(0xFFE5E5E5), width: 1),
               image: DecorationImage(
                 image: NetworkImage(product.imageUrl),
                 fit: BoxFit.cover,
               ),
             ),
           ),
-          SizedBox(height: 6), // 减小间距
           Text(
             product.name,
             style: TextStyle(
@@ -783,7 +797,6 @@ class _HomeScreenState extends State<HomeScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          SizedBox(height: 3), // 减小间距
           Text(
             '\$${product.price}',
             style: TextStyle(
